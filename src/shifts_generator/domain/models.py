@@ -29,7 +29,7 @@ DEFAULT_SHIFTS: dict[Seniority, tuple[ShiftList, ...]] = {
 }
 
 
-@dataclass  # TODO: (frozen=True)
+@dataclass(frozen=True)
 class Employee:
     """A class representing an Employee.
 
@@ -43,7 +43,7 @@ class Employee:
     name: str
     seniority: Seniority
     # TODO: unavailability: list[datetime]
-    available_shifts: list[ShiftList] | None = field(default=None)
+    available_shifts: tuple[ShiftList, ...] = ()
 
     def __post_init__(self):
         """validate name and seniority, assign (default) available_shifts."""
@@ -54,11 +54,12 @@ class Employee:
         if self.seniority is Seniority.SPECIAL:
             if not self.available_shifts:
                 raise ValueError(f"{self.name}: SPECIAL doctors need an explicit shift list")
-            self.available_shifts = list(self.available_shifts)
+            available_shifts = self.available_shifts
         else:
-            if self.available_shifts is not None:
+            if self.available_shifts:
                 raise ValueError(f"{self.name}: custom shifts are only allowed for SPECIAL")
-            self.available_shifts = list(DEFAULT_SHIFTS[self.seniority])
+            available_shifts = DEFAULT_SHIFTS[self.seniority]
+        object.__setattr__(self, "available_shifts", available_shifts)
 
 
 # DAILY_SHIFTS is probably NOT complete

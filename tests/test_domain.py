@@ -12,7 +12,7 @@ from shifts_generator.utils.time import CalendarManager
 # Test dataclass Employee
 # ---------------------------
 def test_special_uses_available_shifts():
-    shifts = [ShiftList.ON_CALL_NIGHT, ShiftList.ON_DUTY]
+    shifts = (ShiftList.ON_CALL_NIGHT, ShiftList.ON_DUTY)
     doc = Employee(name="John", seniority=Seniority.SPECIAL, available_shifts=shifts)
     assert doc.available_shifts == shifts
 
@@ -33,10 +33,10 @@ def test_available_shifts_rejected_for_not_special():
         Employee(name="John", seniority=Seniority.JUNIOR, available_shifts=shifts)
 
 
-@pytest.mark.parametrize("seniority", list(DEFAULT_SHIFTS))
+@pytest.mark.parametrize("seniority", DEFAULT_SHIFTS)
 def test_default_shifts_match_seniority(seniority: Seniority):
     doc = Employee(name="John", seniority=seniority)
-    assert doc.available_shifts == list(DEFAULT_SHIFTS[seniority])
+    assert doc.available_shifts == DEFAULT_SHIFTS[seniority]
 
 
 # ---------------------------
