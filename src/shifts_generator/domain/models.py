@@ -105,9 +105,9 @@ class Schedule:
             is_holiday = self.cal.is_a_holiday[day]
             required[day] += DAILY_SHIFTS["holiday" if is_holiday else "workday"]
             if er_support_schedule[day]:
-                required[day] += [
-                    ShiftList.ER_SUPPORT_DAY if is_holiday else ShiftList.ER_SUPPORT_NIGHT,
-                ]
+                required[day] += (ShiftList.ER_SUPPORT_NIGHT,)
+                if is_holiday:
+                    required[day] += (ShiftList.ER_SUPPORT_DAY,)
 
         object.__setattr__(self, "required", required)
 
