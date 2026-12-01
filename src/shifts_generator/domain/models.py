@@ -14,16 +14,17 @@ This way it can be tested without invoking the solver
 """
 
 from dataclasses import InitVar, dataclass, field
-from typing import Final
+from typing import Literal
 
 from pandas import Timestamp
 
 from shifts_generator.domain.enums import Seniority, ShiftList
 from shifts_generator.utils.time import CalendarManager
 
+# TODO: DEFAULT_SHIFTS will be read or created from input
 DEFAULT_SHIFTS: dict[Seniority, tuple[ShiftList, ...]] = {
-    Seniority.JUNIOR: (ShiftList.DUTY_WEEK,),
-    Seniority.MEDIOR: (ShiftList.DUTY_WEEK, ShiftList.ON_CALL_NIGHT),
+    Seniority.JUNIOR: (ShiftList.ON_DUTY,),
+    Seniority.MEDIOR: (ShiftList.ON_DUTY, ShiftList.ON_CALL_NIGHT),
     Seniority.SENIOR: (ShiftList.ON_CALL_NIGHT,),
 }
 
@@ -62,25 +63,16 @@ class Employee:
 
 # DAILY_SHIFTS is probably NOT complete
 # NB. this schedule is now hardcoded
-# TODO: it should come from input. HOW?
-DAILY_SHIFTS: Final[tuple[tuple[ShiftList, ...], ...]] = (
-    (
-        ShiftList.DUTY_WEEK,
-        ShiftList.DUTY_WEEK_SUPPORT,
+# TODO: DAILY_SHIFTS will be read or created from input
+DAILY_SHIFTS: dict[Literal["workday", "holiday", "ER support"], tuple[ShiftList, ...]] = {
+    "workday": (
+        ShiftList.ON_DUTY,
+        ShiftList.ON_DUTY_SUPPORT,
         ShiftList.ON_CALL_NIGHT,
-    ),  # MON-SAT
-    (
-        ShiftList.DUTY_WEEK,
-        ShiftList.DUTY_WEEK_SUPPORT,
-        ShiftList.ON_CALL_NIGHT,
-        ShiftList.AROS_NIGHT,
-    ),  # MON-SAT + ER_support
-    (ShiftList.ON_CALL_24h,),  # SUN
-    (
-        ShiftList.ON_CALL_24h,
-        ShiftList.AROS_DAY,
-    ),  # SUN, holidays, + ER_support
-)
+    ),
+    "holiday": (ShiftList.ON_CALL_24h,),
+    "ER support": (ShiftList.ER_SUPPORT_DAY, ShiftList.ER_SUPPORT_NIGHT),
+}
 
 
 @dataclass(frozen=True)
@@ -110,14 +102,13 @@ class Schedule:
         required = {key: [] for key in self.cal.dates}
         er_support_schedule = self._select_alternate_days()
         for day in self.cal.dates:
-            if not self.cal.is_a_holiday[day] and er_support_schedule[day]:
-                required[day].append(DAILY_SHIFTS[1])
-            elif not self.cal.is_a_holiday[day] and not er_support_schedule[day]:
-                required[day].append(DAILY_SHIFTS[0])
-            elif self.cal.is_a_holiday[day] and er_support_schedule[day]:
-                required[day].append(DAILY_SHIFTS[3])
-            else:
-                required[day].append(DAILY_SHIFTS[2])
+            is_holiday = self.cal.is_a_holiday[day]
+            required[day] += DAILY_SHIFTS["holiday" if is_holiday else "workday"]
+            if er_support_schedule[day]:
+                required[day] += [
+                    ShiftList.ER_SUPPORT_DAY if is_holiday else ShiftList.ER_SUPPORT_NIGHT,
+                ]
+
         object.__setattr__(self, "required", required)
 
     def _select_alternate_days(self):
