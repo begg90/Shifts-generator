@@ -24,11 +24,11 @@ def test_special_without_available_shifts_raises():
 
 def test_special_with_empty_shifts_raises():
     with pytest.raises(ValueError):
-        Employee(name="John", seniority=Seniority.SPECIAL, available_shifts=[])
+        Employee(name="John", seniority=Seniority.SPECIAL, available_shifts=())
 
 
 def test_available_shifts_rejected_for_not_special():
-    shifts = [ShiftList.ON_CALL_NIGHT, ShiftList.ON_DUTY]
+    shifts = (ShiftList.ON_CALL_NIGHT, ShiftList.ON_DUTY)
     with pytest.raises(ValueError):
         Employee(name="John", seniority=Seniority.JUNIOR, available_shifts=shifts)
 
