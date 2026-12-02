@@ -1397,6 +1397,7 @@ wheels = [
 name = "shifts-generator"
 version = "0.1.0"
 source = { editable = "." }
+default-groups = "all"
 dependencies = [
     { name = "holidays" },
     { name = "pandas" },
