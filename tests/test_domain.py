@@ -1,10 +1,11 @@
 from itertools import pairwise
+from types import SimpleNamespace
 
 import pytest
 from pandas import Timestamp
 
 from shifts_generator.domain.enums import Seniority, ShiftList
-from shifts_generator.domain.models import DEFAULT_SHIFTS, Employee, Schedule
+from shifts_generator.domain.models import DEFAULT_SHIFTS, Employee, Schedule, create_valid_index
 from shifts_generator.utils.time import CalendarManager
 
 
@@ -51,3 +52,20 @@ def test_select_alternate_days(start: Timestamp) -> None:
 
     assert schedule[start] == 1
     assert all(a + b == 1 for a, b in pairwise(values))
+
+
+# ---------------------------
+# Test functions
+# ---------------------------
+def test_valid_index_keeps_available_shifts_only():
+    employee = [Employee("John", Seniority.SENIOR)]
+    day = "2026-09-01"
+    shifts = (ShiftList.ON_DUTY_WEEK, ShiftList.ON_CALL_NIGHT)
+    schedule = SimpleNamespace(required={day: shifts})
+
+    index = create_valid_index(employee, schedule)  # pyrefly: ignore[bad-argument-type] # using simpler structure in test
+
+    expected = [("John", day, ShiftList.ON_CALL_NIGHT)]
+
+    assert expected
+    assert list(index) == expected
