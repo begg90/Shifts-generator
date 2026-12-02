@@ -23,8 +23,8 @@ from shifts_generator.utils.time import CalendarManager
 
 # TODO: DEFAULT_SHIFTS will be read or created from input
 DEFAULT_SHIFTS: dict[Seniority, tuple[ShiftList, ...]] = {
-    Seniority.JUNIOR: (ShiftList.ON_DUTY,),
-    Seniority.MEDIOR: (ShiftList.ON_DUTY, ShiftList.ON_CALL_NIGHT),
+    Seniority.JUNIOR: (ShiftList.ON_DUTY_WEEK,),
+    Seniority.MEDIOR: (ShiftList.ON_DUTY_WEEK, ShiftList.ON_CALL_NIGHT),
     Seniority.SENIOR: (ShiftList.ON_CALL_NIGHT,),
 }
 
@@ -67,8 +67,8 @@ class Employee:
 # TODO: DAILY_SHIFTS will be read or created from input
 DAILY_SHIFTS: dict[Literal["workday", "holiday", "ER support"], tuple[ShiftList, ...]] = {
     "workday": (
-        ShiftList.ON_DUTY,
-        ShiftList.ON_DUTY_SUPPORT,
+        ShiftList.ON_DUTY_WEEK,
+        ShiftList.ON_DUTY_WEEK_SUPPORT,
         ShiftList.ON_CALL_NIGHT,
     ),
     "holiday": (ShiftList.ON_CALL_24h,),
