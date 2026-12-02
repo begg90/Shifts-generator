@@ -16,7 +16,7 @@ This way it can be tested without invoking the solver
 from dataclasses import InitVar, dataclass, field
 from typing import Literal
 
-from pandas import Timestamp
+from pandas import MultiIndex, Timestamp
 
 from shifts_generator.domain.enums import Seniority, ShiftList
 from shifts_generator.utils.time import CalendarManager
@@ -122,8 +122,8 @@ class Schedule:
         return {day: int(n - start) % 2 == 0 for n, day in enumerate(self.cal.dates)}
 
 
-def create_valid_combos(employees: list[Employee], schedule: Schedule) -> tuple[tuple[str, Timestamp, ShiftList], ...]:
-    """Create valid tuples (name, date, shift_types).
+def create_valid_index(employees: list[Employee], schedule: Schedule) -> MultiIndex:
+    """Create MultiIndex of valid tuples (name, date, shift_types).
 
     Args:
         employees: Employees to schedule
@@ -131,13 +131,14 @@ def create_valid_combos(employees: list[Employee], schedule: Schedule) -> tuple[
             maps dates to shifts
 
     Returns:
-        tuples of shifts that an Employee can be assigned to on each day
+        MultiIndex of shifts that an Employee can be assigned to on each day
     """
 
-    return tuple(
+    valid_combos = tuple(
         (e.name, date, shift)
         for date, shifts in schedule.required.items()
         for e in employees
         for shift in shifts
         if shift in e.available_shifts
     )
+    return MultiIndex.from_tuples(valid_combos, names=["doctor", "date", "shift_type"])
