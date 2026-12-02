@@ -120,3 +120,24 @@ class Schedule:
         """
         start = self.cal.position(self.first_er_support_day)
         return {day: int(n - start) % 2 == 0 for n, day in enumerate(self.cal.dates)}
+
+
+def create_valid_combos(employees: list[Employee], schedule: Schedule) -> tuple[tuple[str, Timestamp, ShiftList], ...]:
+    """Create valid tuples (name, date, shift_types).
+
+    Args:
+        employees: Employees to schedule
+        schedule: Schedule whose required attribute
+            maps dates to shifts
+
+    Returns:
+        tuples of shifts that an Employee can be assigned to on each day
+    """
+
+    return tuple(
+        (e.name, date, shift)
+        for date, shifts in schedule.required.items()
+        for e in employees
+        for shift in shifts
+        if shift in e.available_shifts
+    )
