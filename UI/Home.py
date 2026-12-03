@@ -23,7 +23,7 @@ def login():
 def logout():
     """Allows the user to log out and clears the session state."""
     st.write("You are logged in. Click the button below to log out.")
-    if st.button("Log out"):
+    if st.button("Log out", key="logout_button"):
         st.session_state.logged_in = False
         st.session_state["doctors"] = []
         st.session_state["date_input"] = datetime.date.today()
