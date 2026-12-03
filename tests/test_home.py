@@ -8,7 +8,7 @@ at = AppTest.from_file("../UI/Home.py").run()
 
 
 @pytest.mark.parametrize("page", PAGES)
-def test_login_page_block_view(page):
+def test_login_page_block_view(page: str):
     """The user cannot see the other pages of the app until they log in."""
     at.session_state.logged_in = False
     with pytest.raises(ValueError):
