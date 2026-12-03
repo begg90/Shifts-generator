@@ -39,15 +39,30 @@ class CalendarManager:
 
     def __post_init__(self):
         """Validate year and month, create calendar and holidays mask."""
-        # TODO: is this the best place to validate the input data?
+
+        self._validate()
+        self._build_dates()
+        self._build_weeks()
+        self._build_is_a_holiday()
+
+    def position(self, day: pd.Timestamp) -> int:
+        """Return index of day. Raise KeyError if it isn't in the calendar."""
+        p = self.dates.get_loc(day)
+        assert isinstance(p, int), "calendar dates are unique"
+        return p
+
+    def _validate(self):
         if not self.year:
             raise ValueError("Year cannot be empty")
         if not self.month:
             raise ValueError("Month cannot be empty")
-        # TODO: put in _method?
+
+    def _build_dates(self):
         _, num_days = calendar.monthrange(self.year, self.month)
         dates = pd.to_datetime([datetime.date(self.year, self.month, d) for d in range(1, num_days + 1)])
-        # TODO: put in _method?
+        object.__setattr__(self, "dates", dates)
+
+    def _build_weeks(self):
         cal = calendar.Calendar(firstweekday=0)
         bounds = [
             (pd.to_datetime(w[calendar.MONDAY]), pd.to_datetime(w[calendar.SATURDAY]))
@@ -55,16 +70,9 @@ class CalendarManager:
             if w[0].month == self.month
         ]
         weeks = pd.IntervalIndex.from_tuples(bounds, closed="both")
-        # TODO: put in _method?
-        h = holidays.country_holidays("IT", subdiv="VR", years=self.year)
-        is_a_holiday = dict([(d, 1) if d.weekday() == calendar.SUNDAY or d.date() in h else (d, 0) for d in dates])
-
-        object.__setattr__(self, "dates", dates)
         object.__setattr__(self, "weeks", weeks)
-        object.__setattr__(self, "is_a_holiday", is_a_holiday)
 
-    def position(self, day: pd.Timestamp) -> int:
-        """Return index of day. Raise KeyError if it isn't in the calendar."""
-        p = self.dates.get_loc(day)
-        assert isinstance(p, int), "calendar dates are unique"
-        return p
+    def _build_is_a_holiday(self):
+        h = holidays.country_holidays("IT", subdiv="VR", years=self.year)
+        is_a_holiday = dict([(d, 1) if d.weekday() == calendar.SUNDAY or d.date() in h else (d, 0) for d in self.dates])
+        object.__setattr__(self, "is_a_holiday", is_a_holiday)
