@@ -14,4 +14,4 @@ st.date_input(
     persist_state="session",
 )
 
-st.write("The month selected is: ", st.session_state.date_input.strftime("%B %Y"))
+st.text(f"The month selected is: {st.session_state.date_input.strftime('%B %Y')}")
