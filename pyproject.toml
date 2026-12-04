@@ -42,6 +42,9 @@ frontend = [
     "streamlit>=1.65.0",
 ]
 
+[tool.uv]
+default-groups = "all"
+
 [tool.ruff]
 line-length = 120
 target-version = "py314"
@@ -96,3 +99,8 @@ missing-import = false
 implicit-any-parameter = false
 bad-argument-type = false
 implicit-any-lambda = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "UI"]
+addopts = "--cov=src --cov=UI --cov-report=term-missing"
