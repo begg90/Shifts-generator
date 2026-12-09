@@ -34,9 +34,9 @@ class Employee:
     """A class representing an Employee.
 
     Attributes:
-        name (str): name of the Employee
-        seniority (Seniority): seniority level of the Employee
-        available_shifts (list[ShiftList] | None): list of shifts that can be assigned
+        name: name of the Employee
+        seniority: seniority level of the Employee
+        available_shifts: list of shifts that can be assigned
         to the Employee
     """
 
@@ -82,11 +82,10 @@ class Schedule:
      there is a dictionary of shifts to cover.
 
     Attributes:
-        cal (~shifts_generator.utils.time.CalendarManager): contains dates and holiday days
-        first_er_support_day (~pandas.Timestamp): first day of support to the ER;
+        cal: contains dates and holiday days
+        first_er_support_day: first day of support to the ER;
             ER support is assumed to happen every other day starting from this
-        required (dict[~pandas.Timestamp, tuple[ShiftList, ...]]): contains collection
-            of required shift types for each day of the month
+        required: contains collection of required shift types for each day of the month
     """
 
     cal: CalendarManager
@@ -106,9 +105,9 @@ class Schedule:
             is_holiday = self.cal.is_a_holiday[day]
             required[day] += DAILY_SHIFTS["holiday" if is_holiday else "workday"]
             if er_support_schedule[day]:
-                required[day] += (ShiftList.ER_SUPPORT_NIGHT,)
+                required[day] += (DAILY_SHIFTS["ER support"][1],)
                 if is_holiday:
-                    required[day] += (ShiftList.ER_SUPPORT_DAY,)
+                    required[day] += (DAILY_SHIFTS["ER support"][0],)
 
         object.__setattr__(self, "required", required)
 
@@ -122,7 +121,7 @@ class Schedule:
         return {day: int(n - start) % 2 == 0 for n, day in enumerate(self.cal.dates)}
 
 
-def create_valid_index(employees: list[Employee], schedule: Schedule) -> MultiIndex:
+def create_daily_index(employees: list[Employee], schedule: Schedule) -> MultiIndex:
     """Create MultiIndex of valid tuples (name, date, shift_types).
 
     Args:
@@ -141,4 +140,31 @@ def create_valid_index(employees: list[Employee], schedule: Schedule) -> MultiIn
         for shift in shifts
         if shift in e.available_shifts
     )
-    return MultiIndex.from_tuples(valid_combos, names=["doctor", "date", "shift_type"])
+    return MultiIndex.from_tuples(valid_combos, names=["doctor", "date", "shift_type"]).sort_values()
+
+
+def create_weekly_index(employees: list[Employee], schedule: Schedule) -> MultiIndex:
+    """Create MultiIndex of valid tuples (name, week, shift_types).
+
+        This is specific for shift types that last more than one day,
+        namely ON_DUTY_WEEK and ON_DUTY_WEEK_SUPPORT.
+
+    Args:
+        employees: Employees to schedule
+        schedule: Schedule whose required attribute
+            maps dates to shifts
+
+    Returns:
+        MultiIndex of shifts that an Employee can be assigned to on each week
+    """
+
+    shifts = (ShiftList.ON_DUTY_WEEK, ShiftList.ON_DUTY_WEEK_SUPPORT)
+
+    valid_combos = tuple(
+        (e.name, week, shift)
+        for e in employees
+        for week in schedule.cal.weeks
+        for shift in shifts
+        if shift in e.available_shifts
+    )
+    return MultiIndex.from_tuples(valid_combos, names=["doctor", "week", "shift_type"]).sort_values()
