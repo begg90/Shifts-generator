@@ -118,7 +118,7 @@ class Schedule:
         Values are 1 (selected) or 0.
         """
         start = self.cal.position(self.first_er_support_day)
-        return {day: int(n - start) % 2 == 0 for n, day in enumerate(self.cal.dates)}
+        return {day: (n - start) % 2 == 0 for n, day in enumerate(self.cal.dates)}
 
 
 def create_daily_index(employees: list[Employee], schedule: Schedule) -> MultiIndex:
