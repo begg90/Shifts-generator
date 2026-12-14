@@ -72,6 +72,7 @@ def test_daily_index_keeps_available_shifts_only():
 
     expected = [("John", day, ShiftList.ON_CALL_NIGHT)]
 
+    assert index.is_monotonic_increasing
     assert expected
     assert list(index) == expected
 
@@ -80,6 +81,7 @@ def test_weekly_index_keeps_valid_combos_only(schedule: Schedule):
     employees = [Employee("John", Seniority.JUNIOR), Employee("Jim", Seniority.SPECIAL, (ShiftList.ON_CALL_NIGHT,))]
     weekly_index = create_weekly_index(employees, schedule)
 
+    assert weekly_index.is_monotonic_increasing
     assert "Jim" not in weekly_index.get_level_values("doctor")
     assert ShiftList.ON_DUTY_WEEK in weekly_index.get_level_values("shift_type")
     assert ShiftList.ON_CALL_NIGHT not in weekly_index.get_level_values("shift_type")
