@@ -1,4 +1,32 @@
-"""Here we load json and csv and assemble input"""
+"""This module handles loading and validation of input.
+
+It contains the BaseModel classes:
+TimePlaceInput
+EmployeeInput
+InputData
+
+It is possible to load from JSON or from dictionary with
+the functions load_input_from_file and load_input_from_dict
+respectively.
+
+The function load_input() returns the input assembled into
+objects that can be given as input to the solver.
+
+Usage example:
+
+employee_dict = {
+"name": "John",
+"seniority": "special",
+"compatible_shifts": ["on_duty_week"],
+"requested_leave": ["2026-12-05", "2026-12-06"],
+}
+dateplace_dict = {"year": 2026, "month": 12, "country": "IT", "region": "VR"}
+input_dict = {"time_and_place": dateplace_dict} | {"employees": [employee_dict]}
+
+load_input(input_dict)
+
+
+"""
 
 from datetime import date, datetime
 from pathlib import Path
@@ -14,9 +42,18 @@ from shifts_generator.utils.time import CalendarManager
 # TODO: architecture choice. json_loader.py and csv_loader.py can be deleted
 
 
-# this is for CalendarManager (which could be renamed TimePlace, it sounds more appropriate)
+# TODO: this is for CalendarManager (which could be renamed TimePlace, it sounds more appropriate)
 class TimePlaceInput(BaseModel):
-    """to do"""
+    """A class to validate time and place input.
+
+    Atributes:
+        year: integer representing the year, e.g. 2026
+        month: integer representing the month, e.g. 9
+        country: (optional) ISO 3166-1 alpha-2 code of the country.
+            Default is set to "IT" (Italy)
+        region: (optiona) ISO 3166-1 alpha-2 code of the region.
+            Default is set to "VR" (Verona)
+    """
 
     year: int = Field(default=datetime.now().year, frozen=True)
     month: int = Field(default=datetime.now().month, ge=1, le=12, frozen=True)
@@ -26,7 +63,7 @@ class TimePlaceInput(BaseModel):
     @field_validator("year")
     @classmethod
     def _check_year_in_range(cls, year: int) -> int:
-        # ruff: noqa: PLR2004
+        # ruff: noqa: PLR2004 # 2 and 4 can be magic numbers
         if len(str(year)) == 2 or len(str(year)) == 4:
             return year
         raise ValueError("Year must be 2 or 4 digits.")
@@ -53,7 +90,14 @@ class TimePlaceInput(BaseModel):
 
 
 class EmployeeInput(BaseModel):
-    """to do"""
+    """A class to validate employee data input.
+
+    Attributes:
+        name: name of the Employee
+        seniority: seniority level of the Employee
+        compatible_shifts: shifts that can be assigned to the Employee
+        requested_leave: days of requested leave
+    """
 
     name: str = Field(min_length=1, frozen=True)
     seniority: Seniority = Field(frozen=True)
@@ -70,7 +114,12 @@ class EmployeeInput(BaseModel):
 
 
 class InputData(BaseModel):
-    """to do"""
+    """A class that assembles TimePlaceInput and EmployeeInput
+
+    Attributes:
+    time_and_place: a TimePlaceInput instance
+    employees: a list of EmployeeInput instances
+    """
 
     time_and_place: TimePlaceInput
     employees: list[EmployeeInput]
