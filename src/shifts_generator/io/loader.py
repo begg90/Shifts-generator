@@ -33,7 +33,7 @@ from pathlib import Path
 from typing import Any, Self
 
 import holidays
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator, model_validator
 
 from shifts_generator.domain.enums import Seniority, ShiftList
 from shifts_generator.domain.models import Employee, Schedule
@@ -48,17 +48,29 @@ class TimePlaceInput(BaseModel):
 
     Atributes:
         year: integer representing the year, e.g. 2026
+            Default is current year.
         month: integer representing the month, e.g. 9
-        country: (optional) ISO 3166-1 alpha-2 code of the country.
+            Default is current month.
+        country: ISO 3166-1 alpha-2 code of the country.
             Default is set to "IT" (Italy)
-        region: (optiona) ISO 3166-1 alpha-2 code of the region.
+        region: ISO 3166-1 alpha-2 code of the region.
             Default is set to "VR" (Verona)
     """
 
-    year: int = Field(default=datetime.now().year, frozen=True)
-    month: int = Field(default=datetime.now().month, ge=1, le=12, frozen=True)
-    country: str | None = Field(default="IT", frozen=True)
+    model_config = ConfigDict(extra="forbid")
+
+    year: int = Field(default_factory=lambda: datetime.now().year, frozen=True)
+    month: int = Field(default_factory=lambda: datetime.now().month, ge=1, le=12, frozen=True)
+    country: str = Field(default="IT", frozen=True)
     region: str | None = Field(default="VR", frozen=True)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _region_empty_if_only_country(cls, data: object) -> object:
+        # country given without region: region stays empty, not set to default
+        if isinstance(data, dict) and "country" in data and "region" not in data:
+            data = {**data, "region": None}
+        return data
 
     @field_validator("year")
     @classmethod
@@ -68,25 +80,28 @@ class TimePlaceInput(BaseModel):
             return year
         raise ValueError("Year must be 2 or 4 digits.")
 
-    @model_validator(mode="before")
+    @field_validator("country")
     @classmethod
-    def _reset_region(cls, data: object) -> object:
-        if isinstance(data, dict) and "country" in data and "region" not in data:
-            data = {**data, "region": None}
-        return data
-
-    @model_validator(mode="after")
-    def _check_country_region(self) -> Self:
-        if self.country not in holidays.list_supported_countries():
+    def _check_country(cls, country: str) -> str:
+        if country not in holidays.list_supported_countries():
             raise ValueError(
                 "Country must be a ISO 3166-1 alpha-2 code string supported by the python library holidays."
             )
-        if self.region is not None and self.region not in holidays.country_holidays(self.country).subdivisions:
+        return country
+
+    @field_validator("region")
+    @classmethod
+    def _check_region(cls, region: str | None, info: ValidationInfo) -> str | None:
+        country = info.data.get("country")
+        if region is None or country is None:
+            # nothing to check or country already failed
+            return region
+        if region not in holidays.country_holidays(country).subdivisions:
             raise ValueError(
                 "Region must be a ISO 3166-1 alpha-2 code string "
-                f"supported for country {self.country} by the python library holidays."
+                f"supported for country {country} by the python library holidays."
             )
-        return self
+        return region
 
 
 class EmployeeInput(BaseModel):
@@ -96,21 +111,27 @@ class EmployeeInput(BaseModel):
         name: name of the Employee
         seniority: seniority level of the Employee
         compatible_shifts: shifts that can be assigned to the Employee
+            Default tuple().
         requested_leave: days of requested leave
+            Default tuple().
     """
+
+    model_config = ConfigDict(extra="forbid")
 
     name: str = Field(min_length=1, frozen=True)
     seniority: Seniority = Field(frozen=True)
-    compatible_shifts: tuple[ShiftList] | None = Field(frozen=True)
-    requested_leave: list[date] | None = Field(frozen=True)
+    compatible_shifts: tuple[ShiftList, ...] = Field(default=(), frozen=True)
+    requested_leave: tuple[date, ...] = Field(default=(), frozen=True)
 
-    @model_validator(mode="after")
-    def _check_compatible_shifts(self) -> Self:
-        if self.seniority != Seniority.SPECIAL and self.compatible_shifts:
-            raise ValueError(
-                f"Employee {self.name}: custom shifts are only available for seniority {Seniority.SPECIAL.value}."
-            )
-        return self
+    @field_validator("compatible_shifts")
+    @classmethod
+    def _check_compatible_shifts(
+        cls, compatible_shifts: tuple[ShiftList, ...], info: ValidationInfo
+    ) -> tuple[ShiftList, ...]:
+        seniority = info.data.get("seniority")
+        if seniority != Seniority.SPECIAL and compatible_shifts:
+            raise ValueError(f"Custom shifts are only available for seniority {Seniority.SPECIAL.value}.")
+        return compatible_shifts
 
 
 class InputData(BaseModel):
@@ -120,6 +141,8 @@ class InputData(BaseModel):
     time_and_place: a TimePlaceInput instance
     employees: a list of EmployeeInput instances
     """
+
+    model_config = ConfigDict(extra="forbid")
 
     time_and_place: TimePlaceInput
     employees: list[EmployeeInput]
@@ -131,6 +154,7 @@ class InputData(BaseModel):
                 for day in employee.requested_leave:
                     if day.month != self.time_and_place.month:
                         raise ValueError(
+                            f"Employee {employee.name}: "
                             f"Requested leave must fall within selected month {self.time_and_place.month},\n"
                             f"date {day} does not."
                         )
@@ -146,12 +170,11 @@ class InputData(BaseModel):
 
 
 # TODO: load_csv() -> InputData.
-# We'll see if it is needed. singledispatch from functools could be a solution, in case.
+# We'll see if it is needed. singledispatch from functools could be handy, in case.
 
 
 def load_input_from_file(file_name: str | Path) -> InputData:
     """load input from JSON file and validate its data"""
-
     return InputData.model_validate_json(Path(file_name).read_text())
 
 
@@ -183,9 +206,12 @@ def load_input(source: str | Path | dict[str, Any]) -> tuple[CalendarManager, Sc
             Employee(
                 employee.name,
                 employee.seniority,
-                employee.compatible_shifts if employee.compatible_shifts is not None else (),
+                employee.compatible_shifts,
                 # employee.requested_leave # TODO: later on
             )
         )
 
     return (cal, schedule, employees)
+
+
+print(load_input("data/test_data/small.json"))
