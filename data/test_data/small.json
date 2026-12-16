@@ -1,0 +1,26 @@
+{
+    "time_and_place":{
+        "year" : 2026,
+        "month": 12,
+        "country": "DE"
+    },
+
+    "employees":[
+        {
+            "name": "John",
+            "seniority": "junior",
+            "requested_leave": ["2026-12-05","2026-12-06"]
+        },
+        {
+            "name": "Jim",
+            "seniority": "senior",
+            "requested_leave": ["2026-12-24"]
+        },
+        {
+            "name": "Jerry",
+            "seniority": "special",
+            "compatible_shifts": ["on_duty_week","on_duty_week_support"],
+            "requested_leave": ["2026-12-24"]
+        }
+    ]
+}
