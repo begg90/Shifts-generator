@@ -1,6 +1,6 @@
 """Symbolic constants grouped in classes."""
 
-from enum import Enum
+from enum import Enum, StrEnum
 
 
 class Seniority(Enum):
@@ -12,7 +12,7 @@ class Seniority(Enum):
     SPECIAL = "special"
 
 
-class ShiftList(Enum):
+class ShiftList(StrEnum):
     "Shift types represented by strings."
 
     # TODO: complete list of shifts with appropriate naming

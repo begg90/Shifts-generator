@@ -52,3 +52,9 @@ def test_position_outside_calendar(cal: CalendarManager) -> None:
 
 def test_dates_are_unique(cal: CalendarManager) -> None:
     assert cal.dates.is_unique
+
+
+def test_weeks_range(cal: CalendarManager):
+    assert len(cal.weeks) == 4  # noqa: PLR2004
+    out_of_bounds = pd.Timestamp("2026-08-31")
+    assert out_of_bounds not in cal.weeks
