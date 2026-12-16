@@ -5,9 +5,12 @@ import datetime
 
 import streamlit as st
 
+if "date_input" not in st.session_state:
+    st.session_state["date_input"] = datetime.date.today()
+
 st.date_input(
     "Select the month and year you want to work on",
-    value=datetime.date.today(),
+    value=st.session_state["date_input"],
     min_value=datetime.date.today(),
     key="date_input",
     help="You need to select a day too for this to work, at least until the streamlit upgrade",
