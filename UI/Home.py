@@ -32,11 +32,19 @@ def logout():
 
 login_page = st.Page(login, title="Log in", icon=":material/login:")
 logout_page = st.Page(logout, title="Log out", icon=":material/logout:")
-new_shift_page = st.Page("new_shift.py", title="Create new shift", icon=":material/calendar_month:")
 team_info = st.Page("team_info.py", title="Team information", icon=":material/group:")
+new_shift_page = st.Page("new_shift.py", title="Create new shift", icon=":material/calendar_month:")
+generate_solution_page = st.Page("generate_solution.py", title="Generate solution", icon=":material/rocket_launch:")
 
 if st.session_state.logged_in:
-    pg = st.navigation({"Account": [logout_page], "Shifts": [new_shift_page], "Team": [team_info]})
+    pg = st.navigation(
+        {
+            "Account": [logout_page],
+            "Team": [team_info],
+            "Shifts": [new_shift_page],
+            "Solution": [generate_solution_page],
+        }
+    )
 else:
     pg = st.navigation([login_page])
 
